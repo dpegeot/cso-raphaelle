@@ -120,7 +120,7 @@ function strand(a: P, tip: P, bend: P, k = 0.78): string {
 const BODY_D = 'M -124,-6 C -130,-36 -114,-62 -88,-66 C -62,-70 -32,-60 0,-58 C 22,-57 36,-60 50,-66 C 66,-90 92,-128 116,-142 C 124,-147 134,-146 140,-138 C 145,-124 143,-108 141,-96 C 139,-76 137,-56 139,-40 C 143,-22 142,2 132,18 C 124,30 112,40 100,45 C 76,52 30,56 -10,54 C -40,52 -60,46 -74,38 C -94,32 -118,18 -124,-6 Z';
 const CREST: P[] = [[46, -63], [63, -91], [92, -132], [123, -146]];
 // tête (repère : nuque = 0,0 ; le chanfrein descend vers l'avant-bas)
-const HEAD_D = 'M 0,-6 C 10,-10 20,-8 28,-2 C 36,4 42,12 48,20 C 60,34 74,48 86,62 C 93,70 99,76 100,84 C 101,91 98,96 92,98 C 86,100 80,99 74,96 C 66,93 52,88 42,84 C 28,82 12,70 6,54 C 2,42 0,26 0,14 C -1,6 -3,-2 0,-6 Z';
+const HEAD_D = 'M 0,-4 C 8,-13 26,-14 38,-4 C 46,2 50,12 56,22 C 62,32 68,40 76,46 C 88,52 99,60 102,74 C 104,86 100,96 90,99 C 82,101 76,97 70,93 C 62,90 56,92 50,95 C 38,100 20,94 10,80 C 3,68 0,52 0,36 C 0,22 -2,10 0,-4 Z';
 
 function dapples(r: Robe): string {
   if (!r.dapples) return '';
@@ -319,7 +319,7 @@ export function horseParts(look: HorseLook): Record<string, Part> {
       </g>
       <path d="${HEAD_D}" fill="none" ${ST(hOL, 2.4)}/>
       
-      <ellipse cx="90" cy="76" rx="4" ry="6" transform="rotate(-28 91 78)" fill="${darken(muzzleC, 0.65)}" stroke="${darken(hOL, 0.1)}" stroke-width="1.4"/>
+      <ellipse cx="92" cy="76" rx="3.6" ry="5.6" transform="rotate(-28 91 78)" fill="${darken(muzzleC, 0.65)}" stroke="${darken(hOL, 0.1)}" stroke-width="1.4"/>
       <path d="M 75,70 C 77,66 83,65 86,68" fill="none" stroke="${lighten(muzzleC, 0.4)}" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>
       <path d="M 97,90 C 90,91 82,90 74,88" fill="none" stroke="${hOL}" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M 80,97.5 C 76,97 72,95 70,92" fill="none" stroke="${hOL}" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>
@@ -501,7 +501,7 @@ export const RIG = {
   hindHip: [-86, -6] as [number, number],
   foreLen: 66, hindLen: 84,
   hoofToGround: 168,           // distance du tronc au sol (jambes tendues)
-  eyeOnHead: [33, 33] as [number, number],
+  eyeOnHead: [36, 30] as [number, number],
   earNear: [10, -6] as [number, number],
   earFar: [-3, -8] as [number, number],
   bitOnHead: [72, 91] as [number, number]

@@ -69,3 +69,11 @@ Ajouter à l'adresse `?auto=1` : un pilote automatique joue le parcours (`&off=4
 - **Les fautes font perdre l’allure** : une barre tombée = une allure en moins ; un obstacle plein heurté, un fossé raté ou un refus = petit galop.
 - **3 allures** : petit galop (×0,8, le poney se fatigue moins), galop, grand galop (×1,2, gagne du temps mais fatigue plus vite). Un petit indicateur en bas à droite montre l'allure.
 - **Arrivée en fausse 3D** : portique avec un montant derrière et un devant le poney, poutre en perspective, panneau « ARRIVÉE », fanions et ligne à damier au sol.
+
+## Étape 14 — Vue du dessus et voies
+
+- **Vue du dessus** (à droite de l'écran) : la piste en 3 voies, le poney vu d'en haut et les obstacles qui arrivent, avec un cadre jaune sur le prochain obstacle à viser.
+- **Direction** : boutons ◀ ▶ (ou glisser le doigt à droite, ou flèches du clavier) pour changer de voie. Le poney se décale en profondeur dans la vue de profil (plus ou moins près de la caméra) pour donner un effet 3D.
+- **Allure** : boutons ▲ ▼ (ou glisser le doigt vers le haut / le bas).
+- **Parcours expert** : chaque obstacle est dans une voie précise. En mode réaliste, être dans la mauvaise voie = le poney contourne (refus, 4 fautes). En mode facile, le poney est guidé vers la bonne voie. Les autres parcours restent sur toute la largeur.
+- Tête du poney redessinée (front bombé, museau arrondi).

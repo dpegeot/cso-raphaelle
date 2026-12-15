@@ -1,7 +1,7 @@
 import { TimeId } from '../art/palette';
 
 export type FenceType = 'vertical' | 'planks' | 'oxer' | 'log' | 'hedge' | 'ditch' | 'water' | 'bank';
-export interface FenceDef { type: FenceType; cm: number; scheme?: number; gap?: number }   // gap : distance (px) avec l'obstacle d'avant
+export interface FenceDef { type: FenceType; cm: number; scheme?: number; gap?: number; lane?: 0 | 1 | 2 }   // gap : distance (px) avec l'obstacle d'avant
 export interface Course { id: string; name: string; level: string; kind: 'cso' | 'cross'; requires?: string; expert?: boolean; custom?: boolean; temp?: boolean; time: TimeId; gap: number; fences: FenceDef[] }
 
 /** Échelle : un poney d'environ 1,40 m au garrot mesure ~270 px à l'écran. On grossit un peu les obstacles (2 px par cm) pour qu'ils se lisent bien. */
@@ -24,11 +24,11 @@ export const COURSES: Course[] = [
     fences: [{ type: 'log', cm: 65 }, { type: 'hedge', cm: 70 }, { type: 'ditch', cm: 110 }, { type: 'bank', cm: 50 }, { type: 'log', cm: 70 }, { type: 'water', cm: 120 }, { type: 'hedge', cm: 75 }, { type: 'bank', cm: 65 }, { type: 'ditch', cm: 115 }, { type: 'log', cm: 75 }, { type: 'water', cm: 125 }, { type: 'hedge', cm: 80 }] },
   // ---- niveau EXPERT : plus vite, plus haut, combinaisons serrées, poney qui peut prendre peur ----
   { id: 'derby', name: 'Le derby', level: 'Galop 4 · expert', kind: 'cso', expert: true, requires: 'soleil-couchant', time: 'morning', gap: 780,
-    fences: [{ type: 'vertical', cm: 75 }, { type: 'planks', cm: 80 }, { type: 'oxer', cm: 85 }, { type: 'vertical', cm: 85, gap: 640 }, { type: 'planks', cm: 90 }, { type: 'oxer', cm: 90 }, { type: 'vertical', cm: 95 }, { type: 'oxer', cm: 95, gap: 620 }, { type: 'planks', cm: 100 }, { type: 'oxer', cm: 100 }] },
+    fences: [{ type: 'vertical', cm: 75, lane: 1 }, { type: 'planks', cm: 80, lane: 0 }, { type: 'oxer', cm: 85, lane: 2 }, { type: 'vertical', cm: 85, gap: 640, lane: 1 }, { type: 'planks', cm: 90, lane: 1 }, { type: 'oxer', cm: 90, lane: 2 }, { type: 'vertical', cm: 95, lane: 0 }, { type: 'oxer', cm: 95, gap: 620, lane: 1 }, { type: 'planks', cm: 100, lane: 2 }, { type: 'oxer', cm: 100, lane: 0 }] },
   { id: 'grand-prix', name: 'Le grand prix', level: 'Galop 5 · expert', kind: 'cso', expert: true, requires: 'derby', time: 'sunset', gap: 760,
-    fences: [{ type: 'vertical', cm: 85 }, { type: 'oxer', cm: 90 }, { type: 'planks', cm: 95 }, { type: 'vertical', cm: 95, gap: 620 }, { type: 'oxer', cm: 100, gap: 600 }, { type: 'planks', cm: 100 }, { type: 'vertical', cm: 100 }, { type: 'oxer', cm: 105 }, { type: 'planks', cm: 105, gap: 640 }, { type: 'vertical', cm: 105 }, { type: 'oxer', cm: 105, gap: 620 }, { type: 'oxer', cm: 108 }] },
+    fences: [{ type: 'vertical', cm: 85, lane: 1 }, { type: 'oxer', cm: 90, lane: 2 }, { type: 'planks', cm: 95, lane: 0 }, { type: 'vertical', cm: 95, gap: 620, lane: 0 }, { type: 'oxer', cm: 100, gap: 600, lane: 1 }, { type: 'planks', cm: 100, lane: 2 }, { type: 'vertical', cm: 100, lane: 1 }, { type: 'oxer', cm: 105, lane: 0 }, { type: 'planks', cm: 105, gap: 640, lane: 2 }, { type: 'vertical', cm: 105, lane: 2 }, { type: 'oxer', cm: 105, gap: 620, lane: 1 }, { type: 'oxer', cm: 108, lane: 0 }] },
   { id: 'cross-elite', name: 'Le cross élite', level: 'Cross · expert', kind: 'cross', expert: true, requires: 'grand-cross', time: 'foret', gap: 800,
-    fences: [{ type: 'log', cm: 75 }, { type: 'ditch', cm: 120 }, { type: 'hedge', cm: 80 }, { type: 'water', cm: 130 }, { type: 'bank', cm: 65 }, { type: 'log', cm: 85, gap: 640 }, { type: 'ditch', cm: 125 }, { type: 'hedge', cm: 85, gap: 620 }, { type: 'bank', cm: 70 }, { type: 'water', cm: 135 }, { type: 'log', cm: 90 }, { type: 'hedge', cm: 90 }] }
+    fences: [{ type: 'log', cm: 75, lane: 1 }, { type: 'ditch', cm: 120, lane: 0 }, { type: 'hedge', cm: 80, lane: 2 }, { type: 'water', cm: 130, lane: 1 }, { type: 'bank', cm: 65, lane: 1 }, { type: 'log', cm: 85, gap: 640, lane: 2 }, { type: 'ditch', cm: 125, lane: 0 }, { type: 'hedge', cm: 85, gap: 620, lane: 0 }, { type: 'bank', cm: 70, lane: 2 }, { type: 'water', cm: 135, lane: 1 }, { type: 'log', cm: 90, lane: 1 }, { type: 'hedge', cm: 90, lane: 0 }] }
 ];
 
 /** Parcours créés par le joueur (rangés dans la sauvegarde, ici seulement pour pouvoir les retrouver par leur identifiant). */

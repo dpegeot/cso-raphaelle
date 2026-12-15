@@ -90,8 +90,8 @@ export class HorseRig {
     const head = this.box('head', body, ...RIG.headPivot); head.setScale(1.06);
     const eF = this.box('earFar', head, ...RIG.earFar); this.img('h_earFar', eF); eF.setScale(0.9);
     this.img('h_head', head);
-    const eye = this.box('eye', head, ...RIG.eyeOnHead); this.img('h_eye', eye); eye.setScale(0.7);
-    const lid = this.box('lid', head, ...RIG.eyeOnHead); this.img('h_lid', lid); lid.setAlpha(0); lid.setScale(0.7);
+    const eye = this.box('eye', head, ...RIG.eyeOnHead); this.img('h_eye', eye); eye.setScale(0.85);
+    const lid = this.box('lid', head, ...RIG.eyeOnHead); this.img('h_lid', lid); lid.setAlpha(0); lid.setScale(0.85);
     this.img('h_bridle', head);
     this.img('h_forelock', head);
     const eN = this.box('earNear', head, ...RIG.earNear); this.img('h_earNear', eN); eN.setScale(0.9);

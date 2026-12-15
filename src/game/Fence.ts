@@ -59,6 +59,7 @@ export class Fence {
   readonly span: number;      // fossé / eau : largeur à survoler (px)
   readonly floorH: number;    // talus : hauteur du dessus (px)
   readonly aim: number;       // où le saut doit culminer, par rapport au début de l'obstacle
+  laneOk = false; guided = false;
   hit = false;                // fossé : déjà puni
   resolved = false;
   private scene: Phaser.Scene;
@@ -156,6 +157,8 @@ export class Fence {
   }
 
   setScreenX(sx: number): void { this.back.x = sx; this.front.x = sx; }
+  /** Profondeur : décale et grossit l'obstacle selon sa voie (loin / milieu / près de la caméra). */
+  setDepthLane(dy: number, sc: number, groundY: number): void { this.back.y = this.front.y = groundY + dy; this.back.setScale(sc); this.front.setScale(sc); }
 
   update(dt: number): void {
     for (const p of this.planes) {
