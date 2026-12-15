@@ -1,0 +1,56 @@
+import Phaser from 'phaser';
+import { World } from '../game/World';
+import { loadSave } from '../save';
+import { button, label, panel, FONT } from '../game/ui';
+import { sfx } from '../game/audio';
+import { music } from '../game/music';
+import { prefs } from '../game/prefs';
+
+/** Réglages : musique, sons, mouvements réduits, et effacer la progression (avec double confirmation). */
+export class SettingsScene extends Phaser.Scene {
+  private world!: World;
+  private armed = false;
+  constructor() { super('Settings'); }
+
+  create() {
+    const save = loadSave();
+    this.world = new World(this, save.time).build();
+    this.add.rectangle(800, 450, 1600, 900, 0x2a1d52, 0.45).setDepth(15);
+    label(this, 800, 70, 'Réglages', 70, '#fff6dc', '800').setStroke('#4a2d73', 14).setDepth(31);
+    button(this, { x: 120, y: 80, w: 150, h: 96, label: '◀', color: 0x8a5cd0, dark: 0x5a3a98, size: 56, onClick: () => { sfx.click(); this.scene.start('Menu'); } });
+    panel(this, 800, 490, 1200, 700, 32);
+
+    const row = (y: number, text: string, hint: string, get: () => boolean, set: (v: boolean) => void) => {
+      label(this, 330, y - 14, text, 44, '#4a2d73', '800').setOrigin(0, 0.5).setDepth(41);
+      label(this, 330, y + 30, hint, 26, '#7a5a99', '600').setOrigin(0, 0.5).setDepth(41);
+      const b = button(this, { x: 1240, y, w: 260, h: 90, label: '', color: 0x3aa675, dark: 0x1f7450, size: 44, onClick: () => { sfx.unlock(); set(!get()); paint(); sfx.click(); } }).setDepth(42);
+      const t = b.list[1] as Phaser.GameObjects.Text;
+      const g = b.list[0] as Phaser.GameObjects.Graphics;
+      const paint = () => {
+        t.setText(get() ? 'Oui' : 'Non');
+        g.clear();
+        const c = get() ? 0x3aa675 : 0xa58bb8, d = get() ? 0x1f7450 : 0x6e5a82;
+        g.fillStyle(d, 1).fillRoundedRect(-130, -39, 260, 90, 38).fillStyle(c, 1).fillRoundedRect(-130, -45, 260, 90, 38).lineStyle(3, 0xffffff, 0.5).strokeRoundedRect(-130, -45, 260, 90, 38);
+      };
+      paint();
+    };
+    row(260, '🔊 Sons', 'Bruits de sabots, de barres, de victoire', () => !sfx.muted, (v) => { sfx.setMuted(!v); music.play(this.mood()); });
+    row(400, '🎵 Musique', 'Une petite mélodie pendant le jeu', () => prefs.music, (v) => { prefs.setMusic(v); music.play(this.mood()); });
+    row(540, '🌿 Mouvements réduits', 'Plus de secousses d’écran quand on touche une barre', () => prefs.reduced, (v) => prefs.setReduced(v));
+
+    const reset = button(this, { x: 800, y: 700, w: 620, h: 96, label: '🗑️ Effacer ma progression', color: 0xd1473f, dark: 0x8f2a24, size: 40, onClick: () => {
+      sfx.click();
+      if (!this.armed) {
+        this.armed = true;
+        (reset.list[1] as Phaser.GameObjects.Text).setText('⚠️ Sûr ? Touche encore');
+        this.time.delayedCall(4000, () => { this.armed = false; (reset.list[1] as Phaser.GameObjects.Text).setText('🗑️ Effacer ma progression'); });
+        return;
+      }
+      try { localStorage.removeItem('cso-raphaelle-save'); } catch { /* ignore */ }
+      this.scene.start('Boot', { next: 'Menu' });
+    } }).setDepth(42);
+    this.add.text(800, 785, 'Efface les pièces, les poneys et les parcours de cet appareil.', { fontFamily: FONT, fontSize: '24px', fontStyle: '600', color: '#7a5a99' }).setOrigin(0.5).setDepth(41);
+  }
+  private mood() { return 'calm' as const; }
+  update(t: number, dt: number) { this.world.update(dt, 40, t); }
+}

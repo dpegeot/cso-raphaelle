@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>CSO Raphaelle</title>
+  <meta name="claude:search" content="CSO Raphaelle est un jeu d'équitation en 2D au style cartoon : un poney galope dans une prairie au coucher du soleil. On touche l'écran pour changer la robe du poney. Jeu de saut d'obstacles et de cross country pour enfants, façon BD jeunesse." />
+  <meta name="theme-color" content="#3b2a6b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CSO Raphaelle" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body>
+  <div id="game"></div>
+  <div id="nameDlg"><div class="card">
+    <div class="t">Comment s’appelle ton poney ?</div>
+    <input id="nameInput" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" />
+    <div class="hint">14 lettres au maximum. Le nom reste dans ton appareil.</div>
+    <div class="row"><button id="nameOk" class="ok">OK</button><button id="nameCancel" class="no">Annuler</button></div>
+  </div></div>
+  <div id="rotate"><div><div class="big">📱↻</div>Tourne ta tablette<br />en mode paysage</div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
