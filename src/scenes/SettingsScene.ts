@@ -38,7 +38,8 @@ export class SettingsScene extends Phaser.Scene {
     row(400, '🎵 Musique', 'Une petite mélodie pendant le jeu', () => prefs.music, (v) => { prefs.setMusic(v); music.play(this.mood()); });
     row(540, '🌿 Mouvements réduits', 'Plus de secousses d’écran quand on touche une barre', () => prefs.reduced, (v) => prefs.setReduced(v));
 
-    const reset = button(this, { x: 800, y: 700, w: 620, h: 96, label: '🗑️ Effacer ma progression', color: 0xd1473f, dark: 0x8f2a24, size: 40, onClick: () => {
+    button(this, { x: 800, y: 640, w: 620, h: 84, label: '🔄 Vider le cache (mise à jour)', color: 0x4a8fe0, dark: 0x2c5fa6, size: 38, onClick: () => void this.refresh() }).setDepth(42);
+    const reset = button(this, { x: 800, y: 745, w: 620, h: 96, label: '🗑️ Effacer ma progression', color: 0xd1473f, dark: 0x8f2a24, size: 40, onClick: () => {
       sfx.click();
       if (!this.armed) {
         this.armed = true;
@@ -49,7 +50,19 @@ export class SettingsScene extends Phaser.Scene {
       try { localStorage.removeItem('cso-raphaelle-save'); } catch { /* ignore */ }
       this.scene.start('Boot', { next: 'Menu' });
     } }).setDepth(42);
-    this.add.text(800, 785, 'Efface les pièces, les poneys et les parcours de cet appareil.', { fontFamily: FONT, fontSize: '24px', fontStyle: '600', color: '#7a5a99' }).setOrigin(0.5).setDepth(41);
+    this.add.text(800, 812, 'Efface les pièces, les poneys et les parcours de cet appareil.', { fontFamily: FONT, fontSize: '24px', fontStyle: '600', color: '#7a5a99' }).setOrigin(0.5).setDepth(41);
+  }
+  /** Vide le cache de l'appli (anciennes versions) puis recharge. La progression n'est PAS effacée. */
+  private async refresh() {
+    sfx.click();
+    this.add.text(800, 450, 'Mise à jour…', { fontFamily: FONT, fontSize: '70px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(90).setStroke('#3b2a6b', 12);
+    try {
+      const regs = await navigator.serviceWorker?.getRegistrations?.();
+      await Promise.all((regs ?? []).map((r) => r.unregister()));
+      const keys = await caches?.keys?.();
+      await Promise.all((keys ?? []).map((k) => caches.delete(k)));
+    } catch { /* on recharge quand même */ }
+    location.reload();
   }
   private mood() { return 'calm' as const; }
   update(t: number, dt: number) { this.world.update(dt, 40, t); }

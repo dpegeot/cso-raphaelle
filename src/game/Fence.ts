@@ -59,7 +59,6 @@ export class Fence {
   readonly span: number;      // fossé / eau : largeur à survoler (px)
   readonly floorH: number;    // talus : hauteur du dessus (px)
   readonly aim: number;       // où le saut doit culminer, par rapport au début de l'obstacle
-  laneOk = false; guided = false;
   hit = false;                // fossé : déjà puni
   resolved = false;
   private scene: Phaser.Scene;

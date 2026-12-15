@@ -62,7 +62,7 @@ export class GameScene extends Phaser.Scene {
   private held = false; private holdT = 0; private buffer = 0;
   private lastBeat = 0;
   private slack = 12; private jumpBoost = 1;
-  private lane = 1; private laneT = 1; private steerAt = -9; private topView!: Phaser.GameObjects.Graphics;
+  private lane = 1; private laneT = 1; private topView!: Phaser.GameObjects.Graphics;
   private pace = 1; private fat = 0; private jumpPtr = -1; private pacePtr = -1; private pX = 0; private pY = 0;
   private paceHud?: Phaser.GameObjects.Text; private paceName?: Phaser.GameObjects.Text;
   private expert = false; private perfectPx = 30;
@@ -143,27 +143,9 @@ export class GameScene extends Phaser.Scene {
     this.buildPaceHud();
 
     // contrôles : un toucher n'importe où, ou la barre d'espace
-    // côté gauche : saut (garder appuyé = plus haut) · côté droit : glisser le doigt pour changer d'allure
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
-      if (over.length) return;
-      if (this.state === 'run' && p.x >= 800) { if (this.pacePtr < 0) { this.pacePtr = p.id; this.pX = p.x; this.pY = p.y; } return; }
-      if (this.jumpPtr < 0) { this.jumpPtr = p.id; this.press(); }
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (p.id !== this.pacePtr || this.state !== 'run') return;
-      const dx = p.x - this.pX, dy = p.y - this.pY;
-      if (Math.abs(dx) < 50 && Math.abs(dy) < 50) return;
-      if (Math.abs(dx) > Math.abs(dy)) this.steer(Math.sign(dx)); else this.setPace(this.pace - Math.sign(dy));
-      this.pX = p.x; this.pY = p.y;
-    });
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.id === this.pacePtr) this.pacePtr = -1;
-      if (p.id === this.jumpPtr) { this.jumpPtr = -1; this.release(); }
-    });
-    this.input.keyboard?.on('keydown-RIGHT', () => this.steer(1));
-    this.input.keyboard?.on('keydown-LEFT', () => this.steer(-1));
-    this.input.keyboard?.on('keydown-UP', () => this.setPace(this.pace + 1));
-    this.input.keyboard?.on('keydown-DOWN', () => this.setPace(this.pace - 1));
+    // un toucher n'importe où (ou la barre d'espace) : sauter ; garder le doigt appuyé : sauter plus haut
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => { if (!over.length && this.jumpPtr < 0) { this.jumpPtr = p.id; this.press(); } });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => { if (p.id === this.jumpPtr) { this.jumpPtr = -1; this.release(); } });
     this.input.keyboard?.on('keydown-SPACE', () => this.press());
     this.input.keyboard?.on('keyup-SPACE', () => this.release());
     const hide = () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); };
@@ -202,19 +184,11 @@ export class GameScene extends Phaser.Scene {
   private buildPaceHud() {
     const n0 = this.children.list.length;
     this.topView = this.add.graphics().setDepth(40);
-    const mk = (x: number, y: number, lab: string, fn: () => void, c: number, dk: number) => button(this, { x, y, w: 104, h: 92, label: lab, color: c, dark: dk, size: 46, onClick: fn }).setDepth(41).setAlpha(0.94);
     const t = (x: number, y: number, txt: string, size = 22) => this.add.text(x, y, txt, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 6);
     t(PX + PW / 2, PY - 24, 'Vue du dessus', 24);
-    t(PX + PW / 2, 612, 'Direction', 22);
-    mk(PX + 58, 672, '◀', () => this.steer(-1), 0x3aa675, 0x1f7450);
-    mk(PX + PW - 58, 672, '▶', () => this.steer(1), 0x3aa675, 0x1f7450);
-    t(PX + PW / 2, 744, 'Allure', 22);
-    mk(PX + 58, 804, '▼', () => this.setPace(this.pace - 1), 0x4a8fe0, 0x2c5fa6);
-    mk(PX + PW - 58, 804, '▲', () => this.setPace(this.pace + 1), 0xf2762e, 0xb24a14);
-    this.paceHud = this.add.text(PX + PW / 2, 790, '››', { fontFamily: FONT, fontSize: '46px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 8);
-    this.paceName = t(PX + PW / 2, 828, 'galop', 20);
-    const jl = this.add.text(150, 850, '👆 saut', { fontFamily: FONT, fontSize: '30px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 7);
-    this.tweens.add({ targets: jl, alpha: 0.25, delay: 6000, duration: 1500 });
+    t(PX + PW / 2, PY + PH + 34, 'Allure', 22);
+    this.paceHud = this.add.text(PX + PW / 2, PY + PH + 92, '››', { fontFamily: FONT, fontSize: '70px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 10);
+    this.paceName = t(PX + PW / 2, PY + PH + 150, 'galop', 28);
     this.drawPace();
     this.paceUi = this.children.list.slice(n0);
   }
@@ -268,10 +242,10 @@ export class GameScene extends Phaser.Scene {
       label(this, 800, 290, this.course.name, 76, '#4a2d73', '800').setDepth(61),
       label(this, 800, 358, `${activeHorse(this.save).name} · ${this.course.level} · ${this.fences.length} obstacles · mode ${this.mode === 'easy' ? 'facile' : 'réaliste'}`, 32, '#7a5a99').setDepth(61),
       label(this, 800, 398, this.formMsg(), 30, form(activeHorse(this.save).care) < 0.35 ? '#d1473f' : '#2a8a5a', '800').setDepth(61),
-      label(this, 800, 440, '👆  À gauche : touche pour sauter', 46, '#4a2d73').setDepth(61),
+      label(this, 800, 440, '👆  Touche l’écran pour sauter', 46, '#4a2d73').setDepth(61),
       label(this, 800, 500, '✋  Garde le doigt appuyé : saut plus haut', 38, '#4a2d73').setDepth(61),
-      label(this, 800, 562, '👉  À droite : ◀ ▶ direction · ▲ ▼ allure', 38, '#4a2d73').setDepth(61),
-      label(this, 800, 618, this.course.fences.some((x) => x.lane !== undefined) ? 'Parcours expert : place-toi dans la bonne voie (cadre jaune sur la vue du dessus) avant chaque obstacle, sinon le poney contourne !' : this.course.kind === 'cross' ? 'Fossé : saute loin. Eau : saute, sinon tu ralentis ! Talus : monte dessus, puis redescends. Garde ton souffle !' : this.mode === 'easy' ? 'Un rond blanc te montre où sauter. Saute juste assez haut : un saut trop haut fait perdre du temps !' : 'Un refus coûte 4 fautes. Saute juste assez haut : un saut trop haut fait perdre du temps !', 24, '#7a5a99').setDepth(61).setWordWrapWidth(900).setAlign('center')
+      label(this, 800, 562, '🐎  2 sauts sans faute : l’allure monte ; une faute la fait baisser', 36, '#4a2d73').setDepth(61),
+      label(this, 800, 618, this.course.kind === 'cross' ? 'Fossé : saute loin. Eau : saute, sinon tu ralentis ! Talus : monte dessus, puis redescends. Garde ton souffle !' : this.mode === 'easy' ? 'Un rond blanc te montre où sauter. Saute juste assez haut : un saut trop haut fait perdre du temps !' : 'Un refus coûte 4 fautes. Saute juste assez haut : un saut trop haut fait perdre du temps !', 24, '#7a5a99').setDepth(61).setWordWrapWidth(900).setAlign('center')
     ];
     this.tapText = label(this, 800, 690, 'Touche pour commencer', 46, '#d1473f', '800').setDepth(61);
     this.tweens.add({ targets: this.tapText, scale: 1.08, yoyo: true, repeat: -1, duration: 600 });
@@ -288,24 +262,19 @@ export class GameScene extends Phaser.Scene {
   }
   private release() { this.held = false; }
 
-  /** Direction : 0 voie gauche (loin), 1 centre, 2 voie droite (près). Vue du dessus : gauche = haut de l'écran de profil. */
-  private steer(d: number) {
-    if (this.state !== 'run') return;
-    const n = Phaser.Math.Clamp(this.laneT + d, 0, 2);
-    if (n === this.laneT) return;
-    this.laneT = n; this.steerAt = this.runTime; sfx.click();
+  /** Allure : 0 petit galop, 1 galop, 2 grand galop. Elle monte à chaque saut sans faute et retombe à chaque faute. */
+  private cleanRun = 0;
+  private raisePace() {
+    this.cleanRun++;
+    if (this.pace >= 2 || this.state !== 'run' || this.cleanRun < 2) return;
+    this.cleanRun = 0;
+    this.pace++; this.drawPace();
+    this.time.delayedCall(350, () => this.pop(['', '🐎 Galop', '⚡ Grand galop !'][this.pace], HORSE_X + 230, 330, '#ffe27a'));
   }
 
-  /** Allure : 0 petit galop, 1 galop, 2 grand galop. Plus vite = gagne du temps mais le poney se fatigue plus. */
-  private setPace(n: number) {
-    n = Phaser.Math.Clamp(n, 0, 2);
-    if (n === this.pace || this.state !== 'run') return;
-    this.pace = n; sfx.click();
-    this.drawPace();
-    this.pop(['🐢 Petit galop', '🐎 Galop', '⚡ Grand galop'][n], HORSE_X + 230, 330, ['#bfe3ff', '#ffffff', '#ffd98a'][n]);
-  }
   /** Après une faute, le poney perd son allure (sans que le joueur l'ait demandée). */
   private dropPace(to: number) {
+    this.cleanRun = 0;
     if (this.pace <= to) return;
     this.pace = to; this.drawPace();
     if (this.state === 'run') this.time.delayedCall(350, () => this.pop(['🐢 Petit galop', '🐎 Galop'][to], HORSE_X + 230, 330, '#bfe3ff'));
@@ -481,7 +450,6 @@ export class GameScene extends Phaser.Scene {
     const f = this.fences.find((x) => !x.resolved);
     if (!f || this.airborne) return;
     const ideal = f.x + f.aim - this.speed * 0.43 + this.autoOff;
-    if (f.def.lane !== undefined && this.dist > f.x - 1000) this.laneT = f.def.lane;
     if (this.dist >= ideal) { if (location.search.includes('debug')) console.log('KNOCK press', f.index, 'rel', Math.round(this.dist - f.x), 'air', this.airborne, 'h', Math.round(this.h)); this.press(); this.autoHold = true; }
   }
 
@@ -489,17 +457,8 @@ export class GameScene extends Phaser.Scene {
   private checkFences() {
     for (const f of this.fences) {
       if (f.resolved) continue;
-      const L = f.def.lane;
-      if (L !== undefined && !f.laneOk) {
-        const rel = this.dist - f.x;
-        // mode facile : le poney est guidé vers la bonne voie
-        if (this.mode === 'easy' && rel > -900 && this.laneT !== L && this.runTime - this.steerAt > 1.2) { this.laneT = L; if (!f.guided) { f.guided = true; this.pop('↔ Je te guide !', HORSE_X + 230, 330, '#bfe3ff'); } }
-        if (rel > -170) {
-          if (Math.abs(this.lane - L) <= 0.55) f.laneOk = true;
-          else if (this.mode === 'real') { f.laneOk = true; this.pop('Il a contourné !', HORSE_X + 230, 330, '#ff9d92'); this.refuse(f); return; }
-          else { this.lane = this.laneT = L; f.laneOk = true; }
-        }
-      }
+      // le poney se place tout seul dans la voie de l'obstacle (vue du dessus)
+      if (f.def.lane !== undefined && this.dist - f.x > -900) this.laneT = f.def.lane;
       if (f.span) { if (this.checkSpan(f)) return; break; }
       for (const p of f.planes) {
         if (p.cleared) continue;
@@ -525,7 +484,7 @@ export class GameScene extends Phaser.Scene {
   /** Fossé ou eau : il faut être en l'air au-dessus. Renvoie vrai si on vient de refuser. */
   /** Saut sans faute. Si l'appel était bien placé : « Parfait ! » et une série qui rapporte des pièces. */
   private cleanJump(f: Fence) {
-    this.clean++; sfx.clear();
+    this.clean++; sfx.clear(); this.raisePace();
     if (this.tkFence === f.index && this.tkPerfect) {
       this.streak++; this.perfects++; this.bestStreak = Math.max(this.bestStreak, this.streak);
       this.perfectCoins += Math.min(this.streak, 5);
@@ -582,7 +541,7 @@ export class GameScene extends Phaser.Scene {
   private refuse(f: Fence) {
     if (location.search.includes('debug')) console.log('KNOCK refus', f.index, 'v', Math.round(this.speed), 'buf', this.buffer.toFixed(2), 'aim', f.aim, 'h', Math.round(this.h), 'H', f.planes[0] ? f.planeH(f.planes[0]) : 0, 'dist-x', Math.round(this.dist - f.x), 'air', this.airborne);
     this.refusals++; this.faults += 4; this.streak = 0;
-    this.pace = 0; this.drawPace();
+    this.pace = 0; this.cleanRun = 0; this.drawPace();
     this.stopTarget = f.x - 205;
     this.state = 'refused'; this.refusedFence = f; this.needTap = false;
     sfx.refusal();
