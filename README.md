@@ -66,5 +66,6 @@ Ajouter à l'adresse `?auto=1` : un pilote automatique joue le parcours (`&off=4
 ## Étape 13 — Allure et portique d'arrivée
 
 - **Commandes** : côté **gauche** de l'écran = sauter (garder le doigt appuyé = saut plus haut). Côté **droit** = **glisser le doigt** pour changer d'allure (vers la droite ou le haut : plus vite ; vers la gauche ou le bas : plus lent). Au clavier : espace pour sauter, flèches pour l'allure.
+- **Les fautes font perdre l’allure** : une barre tombée = une allure en moins ; un obstacle plein heurté, un fossé raté ou un refus = petit galop.
 - **3 allures** : petit galop (×0,8, le poney se fatigue moins), galop, grand galop (×1,2, gagne du temps mais fatigue plus vite). Un petit indicateur en bas à droite montre l'allure.
 - **Arrivée en fausse 3D** : portique avec un montant derrière et un devant le poney, poutre en perspective, panneau « ARRIVÉE », fanions et ligne à damier au sol.

@@ -249,6 +249,12 @@ export class GameScene extends Phaser.Scene {
     this.drawPace();
     this.pop(['🐢 Petit galop', '🐎 Galop', '⚡ Grand galop'][n], HORSE_X + 230, 330, ['#bfe3ff', '#ffffff', '#ffd98a'][n]);
   }
+  /** Après une faute, le poney perd son allure (sans que le joueur l'ait demandée). */
+  private dropPace(to: number) {
+    if (this.pace <= to) return;
+    this.pace = to; this.drawPace();
+    if (this.state === 'run') this.time.delayedCall(350, () => this.pop(['🐢 Petit galop', '🐎 Galop'][to], HORSE_X + 230, 330, '#bfe3ff'));
+  }
   private drawPace() {
     if (!this.paceHud) return;
     this.paceHud.setText(['›', '››', '›››'][this.pace]).setColor(['#9fd0ff', '#ffffff', '#ffd24a'][this.pace]);
@@ -470,7 +476,7 @@ export class GameScene extends Phaser.Scene {
       if (this.h < need) {
         if (!f.hit) {
           f.hit = true; prefs.reduced || this.cameras.main.shake(140, 0.005);
-          if (ditch) { this.faults += 4; sfx.knock(); this.pop('Dans le fossé ! +4', HORSE_X + 200, 250, '#ff9d92'); this.speed *= 0.45; }
+          if (ditch) { this.faults += 4; this.dropPace(0); sfx.knock(); this.pop('Dans le fossé ! +4', HORSE_X + 200, 250, '#ff9d92'); this.speed *= 0.45; }
           else { sfx.land(); this.pop('Splash ! 💦', HORSE_X + 200, 250, '#9fdcff'); }
         }
         if (!ditch) {
@@ -495,12 +501,14 @@ export class GameScene extends Phaser.Scene {
     sfx.knock();
     prefs.reduced || this.cameras.main.shake(140, 0.005);
     this.streak = 0;
+    this.dropPace(p.solid ? 0 : this.pace - 1);
     this.pop(p.solid ? 'Aïe ! +4' : '+4 fautes', HORSE_X + 200, 250, '#ff9d92');
     if ((this.mode === 'easy' || p.solid) && this.h < f.planeH(p) * 0.5) this.speed *= 0.6; // petit accroc, sans refus
   }
   private refuse(f: Fence) {
     if (location.search.includes('debug')) console.log('KNOCK refus', f.index, 'v', Math.round(this.speed), 'buf', this.buffer.toFixed(2), 'aim', f.aim, 'h', Math.round(this.h), 'H', f.planes[0] ? f.planeH(f.planes[0]) : 0, 'dist-x', Math.round(this.dist - f.x), 'air', this.airborne);
-    this.refusals++; this.faults += 4;
+    this.refusals++; this.faults += 4; this.streak = 0;
+    this.pace = 0; this.drawPace();
     this.stopTarget = f.x - 205;
     this.state = 'refused'; this.refusedFence = f; this.needTap = false;
     sfx.refusal();
