@@ -73,6 +73,6 @@ Ajouter à l'adresse `?auto=1` : un pilote automatique joue le parcours (`&off=4
 ## Étape 14 — Vue du dessus et voies
 
 - **Vue du dessus** (à droite de l'écran) : la piste en 3 voies, le poney vu d'en haut et les obstacles qui arrivent, avec un cadre jaune sur le prochain obstacle à viser.
-- **Plus de boutons** : on touche l’écran pour sauter (garder le doigt appuyé = plus haut). L’allure est automatique : elle monte tous les 2 sauts sans faute et retombe à chaque faute (une allure de moins par barre tombée, petit galop après un refus ou une grosse faute). Le poney se place tout seul dans la voie de chaque obstacle.
+- **Direction ◀ ▶** : le parcours vu d’en haut (en bas à droite) est une piste qui tourne. On garde le doigt sur ◀ ou ▶ (ou les flèches du clavier) pour suivre la courbe ; sinon le poney dérive et sort de la piste (« Hors piste ! » : allure au minimum). On touche l’écran pour sauter (doigt maintenu = plus haut). L’allure est automatique : elle monte tous les 2 sauts sans faute et retombe à chaque faute ou sortie de piste. Sur les parcours experts, il faut aussi se placer dans la bonne voie, sinon le poney contourne (refus).
 - **Parcours expert** : chaque obstacle est dans une voie précise. En mode réaliste, être dans la mauvaise voie = le poney contourne (refus, 4 fautes). En mode facile, le poney est guidé vers la bonne voie. Les autres parcours restent sur toute la largeur.
 - Tête du poney redessinée (front bombé, museau arrondi).

@@ -6,6 +6,7 @@ import { GROUND_Y } from '../art/scenery';
 import { PALETTES } from '../art/palette';
 import { courseById, Course } from '../game/courses';
 import { Challenge, compare, encode, Score } from '../game/challenge';
+import { makeTrack, Track } from '../game/track';
 import { prefs } from '../game/prefs';
 import { askName } from '../game/nameDialog';
 import { kindById, speedMult, jumpMult, fatigue, careMult, afterRace, form } from '../game/horses';
@@ -34,7 +35,9 @@ const WIN_OUT = 50;         // … et après la barre
 const BASE_Y = GROUND_Y - 168 * SCALE;
 const LANE_DY = [-34, 0, 34];       // voies : au loin / au milieu / près de la caméra (décalage vertical)
 const LANE_SC = [0.92, 1, 1.08];    // … et taille
-const lerpLane = (a: number[], l: number) => { const i = Math.min(1, Math.floor(l)), t = l - i; return a[i] + (a[i + 1] - a[i]) * t; };
+const lerpLane = (a: number[], l: number) => { l = Math.max(0, Math.min(2, l)); const i = Math.min(1, Math.floor(l)), t = l - i; return a[i] + (a[i + 1] - a[i]) * t; };
+const STEER = 2.6;               // vitesse de braquage (voies par seconde)
+const HALF = 1.5;                // demi-largeur de la piste (voies)
 const PX = 1290, PW = 300, PY = 150, PH = 420; // vue du dessus (à droite)
 
 type State = 'intro' | 'countdown' | 'run' | 'refused' | 'finish' | 'results' | 'paused';
@@ -62,7 +65,8 @@ export class GameScene extends Phaser.Scene {
   private held = false; private holdT = 0; private buffer = 0;
   private lastBeat = 0;
   private slack = 12; private jumpBoost = 1;
-  private lane = 1; private laneT = 1; private topView!: Phaser.GameObjects.Graphics;
+  private off = 0; private steerBtn = 0; private outT = 0; private track: Track = () => 0; private topView!: Phaser.GameObjects.Graphics;
+  private keyL?: Phaser.Input.Keyboard.Key; private keyR?: Phaser.Input.Keyboard.Key;
   private pace = 1; private fat = 0; private jumpPtr = -1; private pacePtr = -1; private pX = 0; private pY = 0;
   private paceHud?: Phaser.GameObjects.Text; private paceName?: Phaser.GameObjects.Text;
   private expert = false; private perfectPx = 30;
@@ -98,7 +102,7 @@ export class GameScene extends Phaser.Scene {
     this.expert = !!this.course.expert;
     this.slack = this.mode === 'easy' ? (this.expert ? 24 : 36) : (this.expert ? 4 : 12);
     this.perfectPx = this.expert ? 26 : this.mode === 'easy' ? 46 : 34;
-    this.streak = 0; this.bestStreak = 0; this.perfects = 0; this.perfectCoins = 0; this.tkFence = -1; this.tkPerfect = false; this.spooked = false; this.pace = Number(new URLSearchParams(location.search).get('pace') ?? 1); this.fat = 0; this.jumpPtr = -1; this.pacePtr = -1; this.lane = this.laneT = 1;
+    this.streak = 0; this.bestStreak = 0; this.perfects = 0; this.perfectCoins = 0; this.tkFence = -1; this.tkPerfect = false; this.spooked = false; this.pace = Number(new URLSearchParams(location.search).get('pace') ?? 1); this.fat = 0; this.jumpPtr = -1; this.pacePtr = -1; this.off = 0; this.steerBtn = 0; this.outT = 0;
     const st = kindById(activeHorse(this.save).kind).stats;
     this.jumpBoost = (this.mode === 'easy' ? 1.07 : 1) * jumpMult(st) * careMult(activeHorse(this.save).care);
     this.nominalV = this.mode === 'easy' ? V_EASY : V_REAL; this.v0 = this.nominalV * speedMult(st) * (this.expert ? 1.1 : 1); this.tire = fatigue(st) * (this.course.kind === 'cross' ? 2.5 : 1); this.floor = 0; this.noPenalty = false; this.wetT = 0;
@@ -118,6 +122,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.endX = this.fences[this.fences.length - 1].x + 90 + 780;
     this.allowed = (this.endX / this.nominalV) * (this.mode === 'easy' ? 1.5 : 1.22) * (this.course.kind === 'cross' ? 1.4 : 1) * (this.expert ? 0.93 : 1);
+    this.track = makeTrack(this.course.id, this.endX, this.mode === 'easy' ? 0.9 : 1.5);
     const n = this.fences.length;
     this.spookIdx = this.expert || (this.mode === 'real' && form(activeHorse(this.save).care) < 0.35) ? Phaser.Math.Between(Math.min(2, n - 1), n - 1) : -1;
     const ab = ORIGINS.get('f_finishBack') ?? [0, 0], af = ORIGINS.get('f_finishFront') ?? [0, 0];
@@ -146,6 +151,7 @@ export class GameScene extends Phaser.Scene {
     // un toucher n'importe où (ou la barre d'espace) : sauter ; garder le doigt appuyé : sauter plus haut
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => { if (!over.length && this.jumpPtr < 0) { this.jumpPtr = p.id; this.press(); } });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => { if (p.id === this.jumpPtr) { this.jumpPtr = -1; this.release(); } });
+    this.keyL = this.input.keyboard?.addKey('LEFT'); this.keyR = this.input.keyboard?.addKey('RIGHT');
     this.input.keyboard?.on('keydown-SPACE', () => this.press());
     this.input.keyboard?.on('keyup-SPACE', () => this.release());
     const hide = () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); };
@@ -186,34 +192,51 @@ export class GameScene extends Phaser.Scene {
     this.topView = this.add.graphics().setDepth(40);
     const t = (x: number, y: number, txt: string, size = 22) => this.add.text(x, y, txt, { fontFamily: FONT, fontSize: size + 'px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 6);
     t(PX + PW / 2, PY - 24, 'Vue du dessus', 24);
-    t(PX + PW / 2, PY + PH + 34, 'Allure', 22);
-    this.paceHud = this.add.text(PX + PW / 2, PY + PH + 92, '››', { fontFamily: FONT, fontSize: '70px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 10);
-    this.paceName = t(PX + PW / 2, PY + PH + 150, 'galop', 28);
+    const hold = (x: number, lab: string, d: number) => {
+      const b = button(this, { x, y: 660, w: 112, h: 96, label: lab, color: 0x3aa675, dark: 0x1f7450, size: 50, onClick: () => { /* maintenu : voir pointerdown */ } }).setDepth(41).setAlpha(0.95);
+      b.on('pointerdown', () => { this.steerBtn = d; });
+      b.on('pointerup', () => { if (this.steerBtn === d) this.steerBtn = 0; });
+      b.on('pointerout', () => { if (this.steerBtn === d) this.steerBtn = 0; });
+    };
+    hold(PX + 60, '◀', -1); hold(PX + PW - 60, '▶', 1);
+    t(PX + PW / 2, 640, 'Direction', 22);
+    t(PX + PW / 2, 726, 'Allure', 22);
+    this.paceHud = this.add.text(PX + PW / 2, 786, '››', { fontFamily: FONT, fontSize: '60px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5).setDepth(41).setStroke('#3b2a6b', 10);
+    this.paceName = t(PX + PW / 2, 838, 'galop', 26);
     this.drawPace();
     this.paceUi = this.children.list.slice(n0);
   }
 
-  /** Vue du dessus : la piste en 3 voies, le poney en bas, les obstacles qui arrivent. */
+  /** Vue du dessus : la piste serpente ; le poney (en bas) doit y rester. Les obstacles arrivent par le haut. */
   private drawTop() {
     const g = this.topView; g.clear();
     g.fillStyle(0x2a1d52, 0.55).fillRoundedRect(PX - 10, PY - 10, PW + 20, PH + 20, 26).lineStyle(3, 0xffffff, 0.35).strokeRoundedRect(PX - 10, PY - 10, PW + 20, PH + 20, 26);
-    const lw = (PW - 20) / 3, x0 = PX + 10;
-    g.fillStyle(0x6fae45, 1).fillRect(x0, PY, lw * 3, PH);
-    [0, 1, 2].forEach((i) => g.fillStyle(i % 2 ? 0x78b84c : 0x6aa940, 1).fillRect(x0 + i * lw, PY, lw, PH));
-    g.lineStyle(2, 0xffffff, 0.45);
-    for (let y = PY; y < PY + PH; y += 26) { g.lineBetween(x0 + lw, y, x0 + lw, y + 12); g.lineBetween(x0 + 2 * lw, y, x0 + 2 * lw, y + 12); }
-    const K = (PH - 70) / 1500, yPony = PY + PH - 60;
-    const yOf = (x: number) => yPony - (x - this.dist) * K;
-    const laneX = (l: number) => x0 + lw * (l + 0.5);
+    const lw = 62, cx = PX + PW / 2, K = (PH - 70) / 1500, yPony = PY + PH - 60;
+    const C0 = this.track(this.dist);
+    const cxAt = (d: number) => cx + (this.track(d) - C0) * lw;
+    const yOf = (d: number) => yPony - (d - this.dist) * K;
+    const clipX = (x: number) => Math.max(PX, Math.min(PX + PW, x));
+    // herbe, puis piste
+    g.fillStyle(0x4f8a3a, 1).fillRect(PX, PY, PW, PH);
+    const step = 30, d0 = this.dist - 120, n = Math.ceil((PH / K + 240) / step);
+    for (let i = 0; i < n; i++) {
+      const da = d0 + i * step, db = da + step, ya = yOf(da), yb = yOf(db);
+      if (ya < PY || yb > PY + PH) continue;
+      const xa = cxAt(da), xb = cxAt(db);
+      g.fillStyle(0xd9b878, 1).fillPoints([{ x: clipX(xa - HALF * lw), y: ya }, { x: clipX(xa + HALF * lw), y: ya }, { x: clipX(xb + HALF * lw), y: yb }, { x: clipX(xb - HALF * lw), y: yb }], true);
+      g.lineStyle(4, 0xffffff, 0.9).lineBetween(clipX(xa - HALF * lw), ya, clipX(xb - HALF * lw), yb).lineBetween(clipX(xa + HALF * lw), ya, clipX(xb + HALF * lw), yb);
+      if (i % 2) g.lineStyle(2, 0xb99350, 0.8).lineBetween(xa - lw * 0.5, ya, xb - lw * 0.5, yb).lineBetween(xa + lw * 0.5, ya, xb + lw * 0.5, yb);
+    }
     // arrivée
     const ye = yOf(this.endX);
-    if (ye > PY && ye < PY + PH) { for (let i = 0; i < 12; i++) g.fillStyle(i % 2 ? 0x222222 : 0xffffff, 1).fillRect(x0 + (lw * 3 / 12) * i, ye - 6, lw * 3 / 12, 12); }
+    if (ye > PY && ye < PY + PH) { const xe = cxAt(this.endX); for (let i = 0; i < 12; i++) g.fillStyle(i % 2 ? 0x222222 : 0xffffff, 1).fillRect(xe - HALF * lw + (HALF * 2 * lw / 12) * i, ye - 6, HALF * 2 * lw / 12, 12); }
     const next = this.fences.find((x) => !x.resolved);
     for (const f of this.fences) {
       const y = yOf(f.x);
       if (y < PY - 12 || y > PY + PH + 12) continue;
-      const wide = f.def.lane === undefined, xa = wide ? x0 + 4 : laneX(f.def.lane!) - lw / 2 + 5, w = wide ? lw * 3 - 8 : lw - 10;
-      const t = f.def.type, col = t === 'water' ? 0x4aa3e8 : t === 'ditch' ? 0x6b4423 : t === 'hedge' ? 0x2f7d32 : t === 'log' ? 0x8a5a2b : t === 'bank' ? 0xc9a063 : 0xd9433b;
+      const wide = f.def.lane === undefined, mid = cxAt(f.x) + (wide ? 0 : (f.def.lane! - 1) * lw);
+      const w = wide ? HALF * 2 * lw - 6 : lw - 8, xa = mid - w / 2;
+      const t = f.def.type, col = t === 'water' ? 0x4aa3e8 : t === 'ditch' ? 0x6b4423 : t === 'hedge' ? 0x2f7d32 : t === 'log' ? 0x8a5a2b : t === 'bank' ? 0xa07a3c : 0xd9433b;
       const th = t === 'water' || t === 'ditch' || t === 'bank' ? 14 : 8;
       g.fillStyle(0x000000, 0.25).fillRect(xa + 2, y - th / 2 + 3, w, th);
       g.fillStyle(col, 1).fillRect(xa, y - th / 2, w, th);
@@ -221,14 +244,15 @@ export class GameScene extends Phaser.Scene {
       if (f === next && !wide) g.lineStyle(3, 0xffe27a, 1).strokeRect(xa - 2, y - th / 2 - 3, w + 4, th + 6);
     }
     // poney vu du dessus
-    const px = x0 + lw * (this.lane + 0.5);
+    const px = cx + this.off * lw, outside = Math.abs(this.off) > HALF;
     g.fillStyle(0x000000, 0.25).fillEllipse(px + 3, yPony + 5, 34, 70);
-    g.fillStyle(0xb5651d, 1).fillEllipse(px, yPony + 2, 32, 66).fillEllipse(px, yPony - 38, 18, 30);
+    g.fillStyle(outside ? 0xd1473f : 0xb5651d, 1).fillEllipse(px, yPony + 2, 32, 66).fillEllipse(px, yPony - 38, 18, 30);
     g.fillStyle(0x7a3f12, 1).fillEllipse(px - 7, yPony - 50, 5, 12).fillEllipse(px + 7, yPony - 50, 5, 12);
     g.fillStyle(0xf3c98b, 1).fillRect(px - 2.5, yPony - 42, 5, 30);
     g.fillStyle(0x2f78c4, 1).fillCircle(px, yPony + 4, 13).fillStyle(0xf3c9a5, 1).fillCircle(px - 10, yPony + 4, 3.5).fillCircle(px + 10, yPony + 4, 3.5);
     g.fillStyle(0x16255a, 1).fillCircle(px, yPony + 1, 8);
   }
+
   private pop(text: string, x: number, y: number, color = '#ffffff') {
     const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '52px', fontStyle: '800', color }).setOrigin(0.5).setStroke('#3b2a6b', 10).setDepth(45).setScale(0.6);
     this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'back.out' });
@@ -244,8 +268,8 @@ export class GameScene extends Phaser.Scene {
       label(this, 800, 398, this.formMsg(), 30, form(activeHorse(this.save).care) < 0.35 ? '#d1473f' : '#2a8a5a', '800').setDepth(61),
       label(this, 800, 440, '👆  Touche l’écran pour sauter', 46, '#4a2d73').setDepth(61),
       label(this, 800, 500, '✋  Garde le doigt appuyé : saut plus haut', 38, '#4a2d73').setDepth(61),
-      label(this, 800, 562, '🐎  2 sauts sans faute : l’allure monte ; une faute la fait baisser', 36, '#4a2d73').setDepth(61),
-      label(this, 800, 618, this.course.kind === 'cross' ? 'Fossé : saute loin. Eau : saute, sinon tu ralentis ! Talus : monte dessus, puis redescends. Garde ton souffle !' : this.mode === 'easy' ? 'Un rond blanc te montre où sauter. Saute juste assez haut : un saut trop haut fait perdre du temps !' : 'Un refus coûte 4 fautes. Saute juste assez haut : un saut trop haut fait perdre du temps !', 24, '#7a5a99').setDepth(61).setWordWrapWidth(900).setAlign('center')
+      label(this, 800, 562, '↔  ◀ ▶ (à droite) : reste sur la piste, elle tourne !', 36, '#4a2d73').setDepth(61),
+      label(this, 800, 618, this.course.kind === 'cross' ? 'Fossé : saute loin. Eau : saute, sinon tu ralentis ! Talus : monte dessus, puis redescends. Garde ton souffle !' : this.mode === 'easy' ? '2 sauts sans faute : l’allure monte. Faute ou sortie de piste : elle baisse. Saute juste assez haut !' : 'Un refus coûte 4 fautes. Saute juste assez haut : un saut trop haut fait perdre du temps !', 24, '#7a5a99').setDepth(61).setWordWrapWidth(900).setAlign('center')
     ];
     this.tapText = label(this, 800, 690, 'Touche pour commencer', 46, '#d1473f', '800').setDepth(61);
     this.tweens.add({ targets: this.tapText, scale: 1.08, yoyo: true, repeat: -1, duration: 600 });
@@ -368,8 +392,8 @@ export class GameScene extends Phaser.Scene {
     this.world.update(dtMs, this.speed, _t);
     this.rig.update(dtMs);
     // voie : glissement doux, puis décalage / taille du poney pour donner de la profondeur
-    this.lane += Phaser.Math.Clamp(this.laneT - this.lane, -4.5 * dt, 4.5 * dt);
-    const ldy = lerpLane(LANE_DY, this.lane), lsc = lerpLane(LANE_SC, this.lane);
+    if (st === 'run') this.stepTrack(dt);
+    const ldy = lerpLane(LANE_DY, this.off + 1), lsc = lerpLane(LANE_SC, this.off + 1);
     this.rig.setScale(SCALE * lsc);
     this.rig.root.y = GROUND_Y + ldy - 168 * SCALE * lsc - this.h;
     this.rig.reins.y = 0;
@@ -405,7 +429,7 @@ export class GameScene extends Phaser.Scene {
       f.back.setVisible(vis); f.front.setVisible(vis);
       f.setScreenX(sx);
       const l = f.def.lane;
-      f.setDepthLane(l === undefined ? lerpLane(LANE_DY, this.lane) : LANE_DY[l], l === undefined ? lerpLane(LANE_SC, this.lane) : LANE_SC[l], GROUND_Y);
+      f.setDepthLane(l === undefined ? lerpLane(LANE_DY, this.off + 1) : LANE_DY[l], l === undefined ? lerpLane(LANE_SC, this.off + 1) : LANE_SC[l], GROUND_Y);
     }
     this.drawTop();
     this.arch.x = this.archFront.x = HORSE_X + this.endX - this.dist;
@@ -448,17 +472,44 @@ export class GameScene extends Phaser.Scene {
   private autoPlay() {
     // pilote automatique (test) : ?auto dans l'adresse
     const f = this.fences.find((x) => !x.resolved);
+    { const tgt = f && f.def.lane !== undefined && this.dist > f.x - 900 ? f.def.lane - 1 : 0; this.autoSteer = location.search.includes('nosteer') ? 0 : Phaser.Math.Clamp((tgt - this.off) * 2.2, -1, 1); }
     if (!f || this.airborne) return;
     const ideal = f.x + f.aim - this.speed * 0.43 + this.autoOff;
     if (this.dist >= ideal) { if (location.search.includes('debug')) console.log('KNOCK press', f.index, 'rel', Math.round(this.dist - f.x), 'air', this.airborne, 'h', Math.round(this.h)); this.press(); this.autoHold = true; }
   }
 
   // ---- obstacles ----
+  /** Le poney file droit : dans un virage, la piste s'éloigne de lui, il faut braquer (◀ ▶) pour rester dessus. */
+  private stepTrack(dt: number) {
+    if (this.outT > 0) this.outT -= dt;
+    const dC = this.track(this.dist + 1) - this.track(this.dist);          // pente de la piste (voies par pixel)
+    const key = (this.keyR?.isDown ? 1 : 0) - (this.keyL?.isDown ? 1 : 0);
+    const dir = Phaser.Math.Clamp(this.steerBtn + key + this.autoSteer, -1, 1);
+    this.off += (dir * STEER - dC * this.speed) * dt;
+    if (location.search.includes('debug') && Math.random() < 0.02) console.log('KNOCK trk', Math.round(this.dist), 'off', this.off.toFixed(2), 'dC', (dC * this.speed).toFixed(2), 'dir', dir);
+    if (Math.abs(this.off) > HALF && this.outT <= 0) {
+      // sorti de la piste : le poney ralentit et revient
+      this.outT = 2.2; this.streak = 0; this.cleanRun = 0; this.pace = 0; this.drawPace(); this.speed *= 0.55; this.recovering = true;
+      this.pop('Hors piste !', HORSE_X + 230, 330, '#ff9d92'); sfx.knock();
+      this.off = Math.sign(this.off) * (HALF - 0.2);
+    }
+    this.off = Phaser.Math.Clamp(this.off, -HALF - 0.4, HALF + 0.4);
+  }
+  private autoSteer = 0;
+
   private checkFences() {
     for (const f of this.fences) {
       if (f.resolved) continue;
-      // le poney se place tout seul dans la voie de l'obstacle (vue du dessus)
-      if (f.def.lane !== undefined && this.dist - f.x > -900) this.laneT = f.def.lane;
+      const L = f.def.lane;
+      if (L !== undefined && !f.laneOk) {
+        const rel = this.dist - f.x, target = L - 1;
+        // mode facile : un petit coup de pouce vers la voie de l'obstacle quand on ne braque pas
+        if (this.mode === 'easy' && rel > -900 && this.steerBtn === 0) this.off += Phaser.Math.Clamp(target - this.off, -1, 1) * 0.04;
+        if (rel > -170) {
+          f.laneOk = true;
+          if (Math.abs(this.off - target) > 0.65 && this.mode === 'real') { this.pop('Il a contourné !', HORSE_X + 230, 330, '#ff9d92'); this.refuse(f); return; }
+        }
+      }
       if (f.span) { if (this.checkSpan(f)) return; break; }
       for (const p of f.planes) {
         if (p.cleared) continue;
