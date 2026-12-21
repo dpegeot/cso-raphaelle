@@ -76,3 +76,8 @@ Ajouter à l'adresse `?auto=1` : un pilote automatique joue le parcours (`&off=4
 - **Direction ◀ ▶** : le parcours vu d’en haut (en bas à droite) est une piste qui tourne. On garde le doigt sur ◀ ou ▶ (ou les flèches du clavier) pour suivre la courbe ; sinon le poney dérive et sort de la piste (« Hors piste ! » : allure au minimum). On touche l’écran pour sauter (doigt maintenu = plus haut). L’allure est automatique : elle monte tous les 2 sauts sans faute et retombe à chaque faute ou sortie de piste. Sur les parcours experts, il faut aussi se placer dans la bonne voie, sinon le poney contourne (refus).
 - **Parcours expert** : chaque obstacle est dans une voie précise. En mode réaliste, être dans la mauvaise voie = le poney contourne (refus, 4 fautes). En mode facile, le poney est guidé vers la bonne voie. Les autres parcours restent sur toute la largeur.
 - Tête du poney redessinée (front bombé, museau arrondi).
+
+## Étape 15 — Vue cavalier (POV)
+- Le jeu se joue maintenant **depuis le dos du poney** : on voit la piste qui tourne, les obstacles arriver de face, les oreilles, la crinière et les mains qui tiennent les rênes. Les règles (saut, ◀ ▶, allure automatique, hors piste) sont inchangées.
+- La mini-carte « Vue du dessus » reste en haut à droite. L'ancienne vue de côté existe encore pour les tests : ajouter `?side=1` à l'adresse.
+- Code : `src/game/Pov.ts` (dessin 3D simulé, aucune image externe).

@@ -7,6 +7,7 @@ import { PALETTES } from '../art/palette';
 import { courseById, Course } from '../game/courses';
 import { Challenge, compare, encode, Score } from '../game/challenge';
 import { makeTrack, Track } from '../game/track';
+import { PovView } from '../game/Pov';
 import { prefs } from '../game/prefs';
 import { askName } from '../game/nameDialog';
 import { kindById, speedMult, jumpMult, fatigue, careMult, afterRace, form } from '../game/horses';
@@ -89,6 +90,7 @@ export class GameScene extends Phaser.Scene {
   private autoOff = 0;
   private autoHold = false; private autoHoldT = 0.25;
 
+  private pov?: PovView;
   private chal?: Challenge & { code: string };
 
   constructor() { super('Game'); }
@@ -143,6 +145,8 @@ export class GameScene extends Phaser.Scene {
     this.splash = this.add.particles(0, 0, 'dust', { lifespan: { min: 350, max: 700 }, speedX: { min: -120, max: 260 }, speedY: { min: -420, max: -160 }, gravityY: 1400, scale: { start: 0.35, end: 0.05 }, alpha: { start: 0.9, end: 0 }, tint: [0xbfe6ff, 0xffffff, 0x8fd0f0], emitting: false }).setDepth(11);
     this.dust.stop();
 
+    this.pov = new URLSearchParams(location.search).has('side') ? undefined : new PovView(this, this.course.time, hs.look);
+    this.events.once('shutdown', () => this.pov?.destroy());
     this.buildHud();
     this.buildHint();
     this.buildPaceHud();
@@ -432,6 +436,11 @@ export class GameScene extends Phaser.Scene {
       f.setDepthLane(l === undefined ? lerpLane(LANE_DY, this.off + 1) : LANE_DY[l], l === undefined ? lerpLane(LANE_SC, this.off + 1) : LANE_SC[l], GROUND_Y);
     }
     this.drawTop();
+    if (this.pov) {
+      const nf = this.fences.find((x) => !x.resolved);
+      this.pov.draw({ dist: this.dist, off: this.off, h: this.h, speed: this.speed, phase: this.rig.gallopPhase, pitch: this.rig.pitch, endX: this.endX, halfLanes: HALF, fences: this.fences, track: this.track, stand: this.rig.stand,
+        ideal: this.mode === 'easy' && this.state === 'run' && !this.airborne && nf ? nf.x + nf.aim - this.speed * 0.43 : null });
+    }
     this.arch.x = this.archFront.x = HORSE_X + this.endX - this.dist;
     this.arch.setVisible(this.arch.x < 2000); this.archFront.setVisible(this.arch.x < 2000);
   }
