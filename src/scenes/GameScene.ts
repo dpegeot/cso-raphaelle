@@ -124,7 +124,10 @@ export class GameScene extends Phaser.Scene {
     });
     this.endX = this.fences[this.fences.length - 1].x + 90 + 780;
     this.allowed = (this.endX / this.nominalV) * (this.mode === 'easy' ? 1.5 : 1.22) * (this.course.kind === 'cross' ? 1.4 : 1) * (this.expert ? 0.93 : 1);
-    this.track = makeTrack(this.course.id, this.endX, this.mode === 'easy' ? 0.9 : 1.5);
+    const arena = this.course.kind !== 'cross';   // saut d'obstacles : tout tient dans une carrière → virages bien plus serrés
+    this.steerV = arena ? 3.6 : STEER; this.turnSlow = 0;
+    this.track = arena ? makeTrack(this.course.id, this.endX, this.mode === 'easy' ? 1.1 : 1.3, 1.3) : makeTrack(this.course.id, this.endX, this.mode === 'easy' ? 0.9 : 1.5);
+    if (arena) this.allowed *= 1.2;
     const n = this.fences.length;
     this.spookIdx = this.expert || (this.mode === 'real' && form(activeHorse(this.save).care) < 0.35) ? Phaser.Math.Between(Math.min(2, n - 1), n - 1) : -1;
     const ab = ORIGINS.get('f_finishBack') ?? [0, 0], af = ORIGINS.get('f_finishFront') ?? [0, 0];
@@ -357,7 +360,7 @@ export class GameScene extends Phaser.Scene {
 
     if (st === 'run') {
       this.fat = Math.min(1.5, this.fat + (this.speed * dt / this.endX) * [0.6, 1, 1.7][this.pace]);
-      this.baseV = this.v0 * [0.8, 1, 1.2][this.pace] * Math.max(0.3, 1 - this.tire * this.fat);
+      this.baseV = this.v0 * [0.8, 1, 1.2][this.pace] * Math.max(0.3, 1 - this.tire * this.fat) * (1 - 0.5 * this.turnSlow);
       if (!this.airborne) this.speed = this.speed < this.baseV ? Math.min(this.baseV, this.speed + (this.recovering ? ACC_RECOVER : ACC_START) * dt) : Math.max(this.baseV, this.speed - 700 * dt);
       if (this.speed >= this.baseV) this.recovering = false;
       this.rig.cadence = Phaser.Math.Clamp(this.speed / V_EASY, 0.6, 1.3);
@@ -494,7 +497,10 @@ export class GameScene extends Phaser.Scene {
     const dC = this.track(this.dist + 1) - this.track(this.dist);          // pente de la piste (voies par pixel)
     const key = (this.keyR?.isDown ? 1 : 0) - (this.keyL?.isDown ? 1 : 0);
     const dir = Phaser.Math.Clamp(this.steerBtn + key + this.autoSteer, -1, 1);
-    this.off += (dir * STEER - dC * this.speed) * dt;
+    this.off += (dir * this.steerV - dC * this.speed) * dt;
+    // un virage serré (ou un coup de volant) fait beaucoup ralentir le poney
+    const sharp = Math.max(Math.min(1, Math.abs(dC) * this.nominalV / 2.6), Math.abs(dir) * 0.6);
+    this.turnSlow += (sharp - this.turnSlow) * Math.min(1, dt * 4);
     if (location.search.includes('debug') && Math.random() < 0.02) console.log('KNOCK trk', Math.round(this.dist), 'off', this.off.toFixed(2), 'dC', (dC * this.speed).toFixed(2), 'dir', dir);
     if (Math.abs(this.off) > HALF && this.outT <= 0) {
       // sorti de la piste : le poney ralentit et revient
@@ -504,7 +510,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.off = Phaser.Math.Clamp(this.off, -HALF - 0.4, HALF + 0.4);
   }
-  private autoSteer = 0;
+  private autoSteer = 0; private steerV = STEER; private turnSlow = 0;
 
   private checkFences() {
     for (const f of this.fences) {
