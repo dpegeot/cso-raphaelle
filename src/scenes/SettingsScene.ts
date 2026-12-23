@@ -5,6 +5,7 @@ import { button, label, panel, FONT } from '../game/ui';
 import { sfx } from '../game/audio';
 import { music } from '../game/music';
 import { prefs } from '../game/prefs';
+import { tilt } from '../game/tilt';
 
 /** Réglages : musique, sons, mouvements réduits, et effacer la progression (avec double confirmation). */
 export class SettingsScene extends Phaser.Scene {
@@ -34,12 +35,14 @@ export class SettingsScene extends Phaser.Scene {
       };
       paint();
     };
-    row(260, '🔊 Sons', 'Bruits de sabots, de barres, de victoire', () => !sfx.muted, (v) => { sfx.setMuted(!v); music.play(this.mood()); });
-    row(400, '🎵 Musique', 'Une petite mélodie pendant le jeu', () => prefs.music, (v) => { prefs.setMusic(v); music.play(this.mood()); });
-    row(540, '🌿 Mouvements réduits', 'Plus de secousses d’écran quand on touche une barre', () => prefs.reduced, (v) => prefs.setReduced(v));
+    row(205, '🔊 Sons', 'Bruits de sabots, de barres, de victoire', () => !sfx.muted, (v) => { sfx.setMuted(!v); music.play(this.mood()); });
+    row(300, '🎵 Musique', 'Une petite mélodie pendant le jeu', () => prefs.music, (v) => { prefs.setMusic(v); music.play(this.mood()); });
+    row(395, '🌿 Mouvements réduits', 'Plus de secousses d’écran quand on touche une barre', () => prefs.reduced, (v) => prefs.setReduced(v));
+    row(490, '📱 Volant (inclinaison)', 'Tourne la tablette comme un volant, en paysage', () => prefs.tilt !== 'off', (v) => { prefs.setTilt(v ? 'on' : 'off'); if (v) void tilt.enable(); });
+    row(585, '🔁 Inverser le volant', 'Si le poney tourne du mauvais côté', () => prefs.tilt === 'inv', (v) => { prefs.setTilt(v ? 'inv' : 'on'); void tilt.enable(); });
 
-    button(this, { x: 800, y: 640, w: 620, h: 84, label: '🔄 Vider le cache (mise à jour)', color: 0x4a8fe0, dark: 0x2c5fa6, size: 38, onClick: () => void this.refresh() }).setDepth(42);
-    const reset = button(this, { x: 800, y: 745, w: 620, h: 96, label: '🗑️ Effacer ma progression', color: 0xd1473f, dark: 0x8f2a24, size: 40, onClick: () => {
+    button(this, { x: 800, y: 672, w: 620, h: 80, label: '🔄 Vider le cache (mise à jour)', color: 0x4a8fe0, dark: 0x2c5fa6, size: 38, onClick: () => void this.refresh() }).setDepth(42);
+    const reset = button(this, { x: 800, y: 765, w: 620, h: 80, label: '🗑️ Effacer ma progression', color: 0xd1473f, dark: 0x8f2a24, size: 40, onClick: () => {
       sfx.click();
       if (!this.armed) {
         this.armed = true;
@@ -50,7 +53,7 @@ export class SettingsScene extends Phaser.Scene {
       try { localStorage.removeItem('cso-raphaelle-save'); } catch { /* ignore */ }
       this.scene.start('Boot', { next: 'Menu' });
     } }).setDepth(42);
-    this.add.text(800, 812, 'Efface les pièces, les poneys et les parcours de cet appareil.', { fontFamily: FONT, fontSize: '24px', fontStyle: '600', color: '#7a5a99' }).setOrigin(0.5).setDepth(41);
+    this.add.text(800, 822, 'Efface les pièces, les poneys et les parcours de cet appareil.', { fontFamily: FONT, fontSize: '24px', fontStyle: '600', color: '#7a5a99' }).setOrigin(0.5).setDepth(41);
   }
   /** Vide le cache de l'appli (anciennes versions) puis recharge. La progression n'est PAS effacée. */
   private async refresh() {

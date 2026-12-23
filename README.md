@@ -85,3 +85,5 @@ Ajouter à l'adresse `?auto=1` : un pilote automatique joue le parcours (`&off=4
 ## Étape 16 — La carrière
 - Pour les parcours de **saut d'obstacles**, tout se passe dans une carrière : la piste fait des virages bien plus serrés qu'en cross. Plus on tourne fort (virage serré ou coup de ◀ ▶), plus le poney ralentit (jusqu'à moitié moins vite). Le temps accordé est rallongé de 20 %.
 - Le cross garde de grandes courbes douces.
+- **Volant à l'inclinaison** : en paysage, on tourne la tablette comme un volant pour diriger le poney (capteur de mouvement, rien n'est envoyé nulle part). Réglable dans ⚙️ (activer / inverser). Sur iPhone/iPad, le navigateur demande l'autorisation au premier toucher. Les boutons ◀ ▶ marchent toujours.
+- Virages de la carrière encore plus serrés ; le poney ralentit jusqu'à 55 % dans les virages.
