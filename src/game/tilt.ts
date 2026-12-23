@@ -31,7 +31,7 @@ export const tilt = {
       if (n < 4) { this.value = 0; return; }      // appareil posé à plat : on ignore
       this.active = true;
       // Android mesure la réaction (vers le haut), iOS l'inverse : on corrige, puis l'option « inverser » au besoin
-      let t = (ios ? 1 : -1) * (r / n) * (prefs.tilt === 'inv' ? -1 : 1);
+      let t = (ios ? -1 : 1) * (r / n) * (prefs.tilt === 'inv' ? -1 : 1);
       const dz = 0.07, full = 0.42;                 // zone morte, et inclinaison (≈ 25°) pour tourner à fond
       t = Math.abs(t) < dz ? 0 : Math.sign(t) * Math.min(1, (Math.abs(t) - dz) / (full - dz));
       this.value = t;

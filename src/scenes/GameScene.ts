@@ -442,7 +442,7 @@ export class GameScene extends Phaser.Scene {
     this.drawTop();
     if (this.pov) {
       const nf = this.fences.find((x) => !x.resolved);
-      this.pov.draw({ dist: this.dist, off: this.off, h: this.h, speed: this.speed, phase: this.rig.gallopPhase, pitch: this.rig.pitch, endX: this.endX, halfLanes: HALF, fences: this.fences, track: this.track, stand: this.rig.stand,
+      this.pov.draw({ dist: this.dist, off: this.off, h: this.h, speed: this.speed, phase: this.rig.gallopPhase, pitch: this.rig.pitch, endX: this.endX, halfLanes: HALF, fences: this.fences, track: this.track, stand: this.rig.stand, yaw: this.state === 'run' ? this.lastDir * this.steerV / Math.max(this.speed, 250) : 0,
         ideal: this.mode === 'easy' && this.state === 'run' && !this.airborne && nf ? nf.x + nf.aim - this.speed * 0.43 : null });
     }
     this.arch.x = this.archFront.x = HORSE_X + this.endX - this.dist;
@@ -497,7 +497,10 @@ export class GameScene extends Phaser.Scene {
     if (this.outT > 0) this.outT -= dt;
     const dC = this.track(this.dist + 1) - this.track(this.dist);          // pente de la piste (voies par pixel)
     const key = (this.keyR?.isDown ? 1 : 0) - (this.keyL?.isDown ? 1 : 0);
-    const dir = Phaser.Math.Clamp(this.steerBtn + key + this.autoSteer + tilt.value, -1, 1);
+    let dir = Phaser.Math.Clamp(this.steerBtn + key + this.autoSteer + tilt.value, -1, 1);
+    if (!Number.isFinite(dir)) dir = 0;
+    this.lastDir = dir;
+    if (!Number.isFinite(this.off)) this.off = 0;
     this.off += (dir * this.steerV - dC * this.speed) * dt;
     // un virage serré (ou un coup de volant) fait beaucoup ralentir le poney
     const sharp = Math.max(Math.min(1, Math.abs(dC) * this.nominalV / 2.6), Math.abs(dir) * 0.6);
@@ -511,7 +514,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.off = Phaser.Math.Clamp(this.off, -HALF - 0.4, HALF + 0.4);
   }
-  private autoSteer = 0; private steerV = STEER; private turnSlow = 0;
+  private autoSteer = 0; private lastDir = 0; private steerV = STEER; private turnSlow = 0;
 
   private checkFences() {
     for (const f of this.fences) {

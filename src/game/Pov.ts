@@ -18,7 +18,7 @@ const LANE = 150;      // largeur d'une voie (px du jeu)
 
 export interface PovState {
   dist: number; off: number; h: number; speed: number; phase: number; pitch: number; endX: number; halfLanes: number;
-  fences: Fence[]; track: Track; ideal: number | null; stand: number;
+  fences: Fence[]; track: Track; ideal: number | null; stand: number; yaw: number;
 }
 
 type G = Phaser.GameObjects.Graphics;
@@ -36,6 +36,7 @@ export class PovView {
   private coat: string; private mane: string;
   private nums: Phaser.GameObjects.Text[] = [];
   private numUsed = 0;
+  private yawS = 0;
   constructor(private scene: Phaser.Scene, time: TimeId, look: HorseLook) {
     this.g = scene.add.graphics().setDepth(20);
     this.P = PALETTES[time];
@@ -52,10 +53,14 @@ export class PovView {
     const eye = EYE + Math.max(0, s.h) * 0.8;
     const bob = Math.sin(s.phase * 3) * (s.speed > 80 && s.h < 2 ? 5 : 0);
     const hor = HOR + bob * 0.6;
-    const camLat = (s.track(s.dist) + s.off) * LANE;
+    // le poney tourne : la caméra se tourne dans le sens où il va (le décor glisse de l'autre côté)
+    const yw = Number.isFinite(s.yaw) ? Math.max(-0.0075, Math.min(0.0075, s.yaw)) : 0;
+    this.yawS += (yw - this.yawS) * 0.12;
+    const yk = this.yawS * LANE * 0.55;
+    const camLat = (s.track(s.dist) + (Number.isFinite(s.off) ? s.off : 0)) * LANE;
     const latOf: Lat = (d, k = 0) => (s.track(d) + k) * LANE - camLat;
     const sc = (z: number) => FOC / (z + Z0);
-    const X: PX = (z, lat) => W / 2 + lat * sc(z);
+    const X: PX = (z, lat) => W / 2 + (lat - yk * z) * sc(z);
     const Y: PY = (z, y) => hor + (eye - y) * sc(z);
     const poly = (col: number, a: number, pts: [number, number][]) => { g.fillStyle(col, a).fillPoints(pts.map(([x, y]) => ({ x, y })), true); };
 
@@ -71,7 +76,7 @@ export class PovView {
     // collines lointaines (elles glissent doucement quand la piste tourne)
     const hill = (col: string, rim: string, base: number, amp: number, k: number, par: number) => {
       const pts: [number, number][] = [[0, hor + 4]];
-      for (let x = 0; x <= W; x += 40) pts.push([x, hor - base - amp * (0.5 + 0.5 * Math.sin((x - camLat * par) * k + base)) - amp * 0.4 * Math.sin((x - camLat * par) * k * 2.3)]);
+      for (let x = 0; x <= W; x += 40) pts.push([x, hor - base - amp * (0.5 + 0.5 * Math.sin((x - camLat * par + yk * 700) * k + base)) - amp * 0.4 * Math.sin((x - camLat * par + yk * 700) * k * 2.3)]);
       pts.push([W, hor + 4]);
       poly(hex(col), 1, pts);
       g.lineStyle(3, hex(rim), 0.6);
@@ -88,7 +93,7 @@ export class PovView {
       const z = FOC / sy - Z0, d = s.dist + z, rh = y < hor + 60 ? 3 : 6;
       const stripe = Math.floor(d / 260) % 2 === 0;
       g.fillStyle(hex(stripe ? P.ground[0] : P.ground[2]), 1).fillRect(0, y, W, rh + 1);
-      const cl = latOf(d), xl = W / 2 + (cl - hw) * sy, xr = W / 2 + (cl + hw) * sy, bw = 10 * sy;
+      const cl = latOf(d) - yk * z, xl = W / 2 + (cl - hw) * sy, xr = W / 2 + (cl + hw) * sy, bw = 10 * sy;
       g.fillStyle(mixc('#d9b878', '#bf9a5a', stripe ? 0 : 0.35), 1).fillRect(xl, y, xr - xl, rh + 1);
       g.fillStyle(0xffffff, 0.95).fillRect(xl - bw, y, bw, rh + 1).fillRect(xr, y, bw, rh + 1);
     }
